@@ -50,6 +50,25 @@ chat:
   # chat.format and chat.message-format.
   enable-placeholderapi: true
 
+  gradients:
+    # Enables gradient parsing for chat templates and player chat text.
+    enabled: true
+
+    # Characters per gradient cycle before repeating seamlessly.
+    cycle-length: 12
+
+    # Use &G{id}text&r or &Gidtext&r to apply a configured gradient.
+    # Example: "&G5hello!&r how are you?"
+    presets:
+      "1": ["#55FF55", "#AA00AA"] # green -> purple
+      "2": ["#5555FF", "#FF5555"] # blue -> red
+      "3": ["#55FFFF", "#FF77FF"] # aqua -> pink
+      "4": ["#FFAA00", "#FF5555"] # gold -> red
+      "5": ["#00FF66", "#7A5CFF"] # lime -> violet
+      "sunset": ["#FF6B6B", "#FFA94D", "#FFE066"]
+      "ocean": ["#00A8FF", "#00D2D3", "#6C5CE7"]
+      "forest": ["#2ECC71", "#1ABC9C", "#16A085"]
+
   filter:
     # Enable chat filtering.
     enabled: true
@@ -186,6 +205,12 @@ integrations:
       - "vanished"
       - "essentials.vanished"
       - "PremiumVanish.Hidden"
+
+metrics:
+  faststats:
+    # Enables FastStats metrics for this plugin.
+    # If true will send anonymous data to FastStats
+    enabled: true
 
 permissions:
   # Ops always have command access. Non-ops can be granted this permission.

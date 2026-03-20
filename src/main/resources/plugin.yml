@@ -17,7 +17,7 @@ softdepend:
 commands:
   hudschatformatting:
     description: Admin commands for hudschatformatting.
-    usage: /<command> [reload|filter|messages]
+    usage: /<command> [reload|filter|gradient|messages]
     aliases:
       - hcf
   speak:
@@ -43,6 +43,10 @@ permissions:
       hudschatformatting.admin.filter.edit: true
       hudschatformatting.admin.filter.remove: true
       hudschatformatting.admin.filter.toggle: true
+      hudschatformatting.admin.gradient.list: true
+      hudschatformatting.admin.gradient.create: true
+      hudschatformatting.admin.gradient.edit: true
+      hudschatformatting.admin.gradient.remove: true
       hudschatformatting.admin.messages.list: true
       hudschatformatting.admin.messages.set: true
       hudschatformatting.admin.messages.clear: true
@@ -65,6 +69,18 @@ permissions:
     default: false
   hudschatformatting.admin.filter.toggle:
     description: Enables or disables chat filtering.
+    default: false
+  hudschatformatting.admin.gradient.list:
+    description: Lists configured chat gradients.
+    default: false
+  hudschatformatting.admin.gradient.create:
+    description: Creates chat gradient presets.
+    default: false
+  hudschatformatting.admin.gradient.edit:
+    description: Edits chat gradient presets.
+    default: false
+  hudschatformatting.admin.gradient.remove:
+    description: Removes chat gradient presets.
     default: false
   hudschatformatting.admin.messages.list:
     description: Lists join/leave/death/advancement message templates.

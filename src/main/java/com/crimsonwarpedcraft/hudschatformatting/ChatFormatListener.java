@@ -199,7 +199,7 @@ public final class ChatFormatListener implements Listener {
 
     final String rendered = applyGeneralPlaceholders(player, template, "")
         .replace("{event}", "join");
-    event.joinMessage(AMPERSAND_SERIALIZER.deserialize(rendered));
+    event.joinMessage(deserializeAmpersandText(rendered));
   }
 
   /**
@@ -235,7 +235,7 @@ public final class ChatFormatListener implements Listener {
 
     final String rendered = applyGeneralPlaceholders(player, template, "")
         .replace("{event}", "leave");
-    event.quitMessage(AMPERSAND_SERIALIZER.deserialize(rendered));
+    event.quitMessage(deserializeAmpersandText(rendered));
   }
 
   /**
@@ -286,7 +286,7 @@ public final class ChatFormatListener implements Listener {
         .replace("{death_cause}", deathContext.causeKey())
         .replace("{killer}", deathContext.killerName())
         .replace("{killer_type}", deathContext.killerTypeKey());
-    event.deathMessage(AMPERSAND_SERIALIZER.deserialize(rendered));
+    event.deathMessage(deserializeAmpersandText(rendered));
   }
 
   /**
@@ -328,7 +328,7 @@ public final class ChatFormatListener implements Listener {
         .replace("{advancement_key}", key)
         .replace("{advancement_message}", vanillaMessage)
         .replace("{advancement_title}", getAdvancementTitle(event));
-    event.message(AMPERSAND_SERIALIZER.deserialize(rendered));
+    event.message(deserializeAmpersandText(rendered));
   }
 
   /**
@@ -384,7 +384,7 @@ public final class ChatFormatListener implements Listener {
 
     final String rendered = applyGeneralPlaceholders(player, template, "")
         .replace("{event}", type);
-    event.message(AMPERSAND_SERIALIZER.deserialize(rendered));
+    event.message(deserializeAmpersandText(rendered));
   }
 
   private void registerVanishEvent(final String className, final String fixedType) {
@@ -558,7 +558,7 @@ public final class ChatFormatListener implements Listener {
 
     final String rendered = applyGeneralPlaceholders(player, template, "")
         .replace("{event}", type);
-    return AMPERSAND_SERIALIZER.deserialize(rendered);
+    return deserializeAmpersandText(rendered);
   }
 
   private Component createVanillaJoinLeaveComponent(final Player player, final String type) {
@@ -733,7 +733,12 @@ public final class ChatFormatListener implements Listener {
     if (!parseLegacyColors) {
       return Component.text(templateText);
     }
-    return AMPERSAND_SERIALIZER.deserialize(templateText);
+    return deserializeAmpersandText(templateText);
+  }
+
+  private Component deserializeAmpersandText(final String input) {
+    final String withGradients = GradientFormatter.apply(input, this.plugin.getConfig());
+    return AMPERSAND_SERIALIZER.deserialize(withGradients);
   }
 
   private Component applyMessageTemplate(
@@ -758,9 +763,9 @@ public final class ChatFormatListener implements Listener {
       return Component.text(before).append(playerMessage).append(Component.text(after));
     }
 
-    return AMPERSAND_SERIALIZER.deserialize(before)
+    return deserializeAmpersandText(before)
         .append(playerMessage)
-        .append(AMPERSAND_SERIALIZER.deserialize(after));
+        .append(deserializeAmpersandText(after));
   }
 
   private String getCurrentTime() {
@@ -994,15 +999,18 @@ public final class ChatFormatListener implements Listener {
 
   private String translateAmpersandCodes(
       final String message, final boolean allowColors, final boolean allowFormats) {
-    final StringBuilder output = new StringBuilder(message.length());
-    for (int i = 0; i < message.length(); i++) {
-      final char current = message.charAt(i);
-      if (current != '&' || i + 1 >= message.length()) {
+    final String processedInput = allowColors
+        ? GradientFormatter.apply(message, this.plugin.getConfig())
+        : message;
+    final StringBuilder output = new StringBuilder(processedInput.length());
+    for (int i = 0; i < processedInput.length(); i++) {
+      final char current = processedInput.charAt(i);
+      if (current != '&' || i + 1 >= processedInput.length()) {
         output.append(current);
         continue;
       }
 
-      final char code = Character.toLowerCase(message.charAt(i + 1));
+      final char code = Character.toLowerCase(processedInput.charAt(i + 1));
       if (isAllowedCode(code, allowColors, allowFormats)) {
         output.append(SECTION_SIGN).append(code);
         i++;
@@ -1645,7 +1653,7 @@ public final class ChatFormatListener implements Listener {
         config, "chat.filter.blocked-message", "&cYour message was blocked by chat filters.");
     final String resolved = applyGeneralPlaceholders(player, raw, "")
         .replace("{message}", originalMessage);
-    player.sendMessage(AMPERSAND_SERIALIZER.deserialize(resolved));
+    player.sendMessage(deserializeAmpersandText(resolved));
   }
 
   private record FilterResult(boolean blocked, String message) {}

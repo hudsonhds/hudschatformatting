@@ -31,6 +31,14 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
   private static final String FILTER_EDIT_PERMISSION = "hudschatformatting.admin.filter.edit";
   private static final String FILTER_REMOVE_PERMISSION = "hudschatformatting.admin.filter.remove";
   private static final String FILTER_TOGGLE_PERMISSION = "hudschatformatting.admin.filter.toggle";
+  private static final String GRADIENT_LIST_PERMISSION =
+      "hudschatformatting.admin.gradient.list";
+  private static final String GRADIENT_CREATE_PERMISSION =
+      "hudschatformatting.admin.gradient.create";
+  private static final String GRADIENT_EDIT_PERMISSION =
+      "hudschatformatting.admin.gradient.edit";
+  private static final String GRADIENT_REMOVE_PERMISSION =
+      "hudschatformatting.admin.gradient.remove";
   private static final String MESSAGE_LIST_PERMISSION = "hudschatformatting.admin.messages.list";
   private static final String MESSAGE_SET_PERMISSION = "hudschatformatting.admin.messages.set";
   private static final String MESSAGE_CLEAR_PERMISSION = "hudschatformatting.admin.messages.clear";
@@ -86,6 +94,9 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
     }
     if ("filter".equals(sub)) {
       return handleFilter(sender, label, args);
+    }
+    if ("gradient".equals(sub) || "gradients".equals(sub)) {
+      return handleGradients(sender, label, args);
     }
     if ("messages".equals(sub) || "message".equals(sub)) {
       return handleMessages(sender, label, args);
@@ -372,6 +383,178 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
     sender.sendMessage(
         color("&aChat filter is now " + (enabled ? "&2enabled" : "&cdisabled") + "&a."));
     return true;
+  }
+
+  private boolean handleGradients(
+      final CommandSender sender, final String label, final String[] args) {
+    if (args.length < 2) {
+      sendGradientHelp(sender, label);
+      return true;
+    }
+
+    final String action = args[1].toLowerCase(Locale.ENGLISH);
+    if ("list".equals(action)) {
+      return handleGradientList(sender);
+    }
+    if ("create".equals(action)) {
+      return handleGradientCreate(sender, args);
+    }
+    if ("set".equals(action) || "edit".equals(action)) {
+      return handleGradientSet(sender, args);
+    }
+    if ("remove".equals(action) || "delete".equals(action)) {
+      return handleGradientRemove(sender, args);
+    }
+    if ("help".equals(action)) {
+      sendGradientHelp(sender, label);
+      return true;
+    }
+
+    sendGradientHelp(sender, label);
+    return true;
+  }
+
+  private boolean handleGradientList(final CommandSender sender) {
+    if (!sender.hasPermission(GRADIENT_LIST_PERMISSION)) {
+      sender.sendMessage(color("&cMissing permission: " + GRADIENT_LIST_PERMISSION));
+      return true;
+    }
+
+    final ConfigurationSection section =
+        this.plugin.getConfig().getConfigurationSection("chat.gradients.presets");
+    if (section == null || section.getKeys(false).isEmpty()) {
+      sender.sendMessage(color("&eNo gradients configured in chat.gradients.presets."));
+      return true;
+    }
+
+    sender.sendMessage(color("&eConfigured gradients (" + section.getKeys(false).size() + "):"));
+    for (final String id : GradientFormatter.getGradientIds(this.plugin.getConfig())) {
+      final List<String> colors = section.getStringList(id);
+      sender.sendMessage(color("&7  - &f" + id + " &7=> &f" + String.join(", ", colors)));
+    }
+    return true;
+  }
+
+  private boolean handleGradientCreate(final CommandSender sender, final String[] args) {
+    if (!sender.hasPermission(GRADIENT_CREATE_PERMISSION)) {
+      sender.sendMessage(color("&cMissing permission: " + GRADIENT_CREATE_PERMISSION));
+      return true;
+    }
+    if (args.length < 5 || args.length > 6) {
+      sender.sendMessage(color(
+          "&cUsage: /hudschatformatting gradient create <id> <color1> <color2> [color3]"));
+      return true;
+    }
+
+    final String id = normalizeGradientId(args[2]);
+    if (id == null) {
+      sender.sendMessage(color("&cGradient id may only contain letters, numbers, _ and -."));
+      return true;
+    }
+
+    final String path = "chat.gradients.presets." + id;
+    if (this.plugin.getConfig().isSet(path)) {
+      sender.sendMessage(color("&cGradient already exists: &f" + id));
+      return true;
+    }
+
+    final List<String> colors = parseGradientColorArguments(sender, args, 3);
+    if (colors == null) {
+      return true;
+    }
+
+    this.plugin.getConfig().set(path, colors);
+    this.plugin.saveConfig();
+    sender.sendMessage(color("&aCreated gradient &f" + id + " &awith colors: &f"
+        + String.join(", ", colors)));
+    return true;
+  }
+
+  private boolean handleGradientSet(final CommandSender sender, final String[] args) {
+    if (!sender.hasPermission(GRADIENT_EDIT_PERMISSION)) {
+      sender.sendMessage(color("&cMissing permission: " + GRADIENT_EDIT_PERMISSION));
+      return true;
+    }
+    if (args.length < 5 || args.length > 6) {
+      sender.sendMessage(color(
+          "&cUsage: /hudschatformatting gradient set <id> <color1> <color2> [color3]"));
+      return true;
+    }
+
+    final String id = normalizeGradientId(args[2]);
+    if (id == null) {
+      sender.sendMessage(color("&cGradient id may only contain letters, numbers, _ and -."));
+      return true;
+    }
+
+    final List<String> colors = parseGradientColorArguments(sender, args, 3);
+    if (colors == null) {
+      return true;
+    }
+
+    final String path = "chat.gradients.presets." + id;
+    this.plugin.getConfig().set(path, colors);
+    this.plugin.saveConfig();
+    sender.sendMessage(color("&aUpdated gradient &f" + id + " &awith colors: &f"
+        + String.join(", ", colors)));
+    return true;
+  }
+
+  private boolean handleGradientRemove(final CommandSender sender, final String[] args) {
+    if (!sender.hasPermission(GRADIENT_REMOVE_PERMISSION)) {
+      sender.sendMessage(color("&cMissing permission: " + GRADIENT_REMOVE_PERMISSION));
+      return true;
+    }
+    if (args.length < 3) {
+      sender.sendMessage(color("&cUsage: /hudschatformatting gradient remove <id>"));
+      return true;
+    }
+
+    final String id = args[2].toLowerCase(Locale.ENGLISH);
+    final String path = "chat.gradients.presets." + id;
+    if (!this.plugin.getConfig().isSet(path)) {
+      sender.sendMessage(color("&cGradient not found: &f" + id));
+      return true;
+    }
+
+    this.plugin.getConfig().set(path, null);
+    this.plugin.saveConfig();
+    sender.sendMessage(color("&aRemoved gradient &f" + id + "&a."));
+    return true;
+  }
+
+  private String normalizeGradientId(final String rawId) {
+    if (rawId == null) {
+      return null;
+    }
+    final String normalized = rawId.trim().toLowerCase(Locale.ENGLISH);
+    if (normalized.isEmpty()) {
+      return null;
+    }
+    if (!normalized.matches("[a-z0-9_-]+")) {
+      return null;
+    }
+    return normalized;
+  }
+
+  private List<String> parseGradientColorArguments(
+      final CommandSender sender, final String[] args, final int start) {
+    final int colorCount = args.length - start;
+    if (colorCount < 2 || colorCount > 3) {
+      sender.sendMessage(color("&cYou must provide 2 or 3 colors."));
+      return null;
+    }
+
+    final List<String> colors = new ArrayList<>();
+    for (int i = start; i < args.length; i++) {
+      final String normalized = GradientFormatter.normalizeColorToken(args[i]);
+      if (normalized == null) {
+        sender.sendMessage(color("&cInvalid color: &f" + args[i] + "&c. Use hex or named colors."));
+        return null;
+      }
+      colors.add(normalized);
+    }
+    return colors;
   }
 
   private boolean handleMessages(
@@ -874,6 +1057,7 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
     sender.sendMessage(color("&e/" + label + " filter remove blocked <index>"));
     sender.sendMessage(color("&e/" + label + " filter remove replacement <match>"));
     sender.sendMessage(color("&e/" + label + " filter toggle <true|false>"));
+    sender.sendMessage(color("&e/" + label + " gradient <list|create|set|remove|help> ..."));
     sender.sendMessage(color("&e/" + label + " messages <help|list|set|clear> ..."));
   }
 
@@ -888,6 +1072,17 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
     sender.sendMessage(color("&e/" + label + " filter remove blocked <index>"));
     sender.sendMessage(color("&e/" + label + " filter remove replacement <match>"));
     sender.sendMessage(color("&e/" + label + " filter toggle <true|false>"));
+  }
+
+  private void sendGradientHelp(final CommandSender sender, final String label) {
+    sender.sendMessage(color("&e/" + label + " gradient list"));
+    sender.sendMessage(
+        color("&e/" + label + " gradient create <id> <color1> <color2> [color3]"));
+    sender.sendMessage(
+        color("&e/" + label + " gradient set <id> <color1> <color2> [color3]"));
+    sender.sendMessage(color("&e/" + label + " gradient remove <id>"));
+    sender.sendMessage(color("&7Color examples: green purple, #00FF66 #7A5CFF #55FFFF"));
+    sender.sendMessage(color("&7Usage in text: &f&G{id}Hello&r &7or &f&G5Hello&r"));
   }
 
   private void sendMessageHelp(final CommandSender sender, final String label) {
@@ -984,6 +1179,7 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
       if (hasAdminAccess(sender)) {
         roots.add("reload");
         roots.add("filter");
+        roots.add("gradient");
         roots.add("messages");
       }
       if (this.speakCommand.canUse(sender)) {
@@ -1008,6 +1204,23 @@ public final class ChatFormattingAdminCommand implements TabExecutor {
 
     if (args.length == 2 && "filter".equalsIgnoreCase(args[0])) {
       return filterStartsWith(args[1], List.of("list", "add", "edit", "remove", "toggle"));
+    }
+
+    if (args.length == 2
+        && ("gradient".equalsIgnoreCase(args[0]) || "gradients".equalsIgnoreCase(args[0]))) {
+      return filterStartsWith(args[1], List.of("list", "create", "set", "remove", "help"));
+    }
+
+    if (args.length == 3
+        && ("gradient".equalsIgnoreCase(args[0]) || "gradients".equalsIgnoreCase(args[0]))
+        && ("set".equalsIgnoreCase(args[1]) || "remove".equalsIgnoreCase(args[1]))) {
+      return filterStartsWith(args[2], GradientFormatter.getGradientIds(this.plugin.getConfig()));
+    }
+
+    if ((args.length == 4 || args.length == 5 || args.length == 6)
+        && ("gradient".equalsIgnoreCase(args[0]) || "gradients".equalsIgnoreCase(args[0]))
+        && ("create".equalsIgnoreCase(args[1]) || "set".equalsIgnoreCase(args[1]))) {
+      return filterStartsWith(args[args.length - 1], GradientFormatter.colorSuggestions());
     }
 
     if (args.length == 2

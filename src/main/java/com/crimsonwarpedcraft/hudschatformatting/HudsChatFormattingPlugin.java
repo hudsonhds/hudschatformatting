@@ -35,6 +35,7 @@ public class HudsChatFormattingPlugin extends JavaPlugin {
 
   private boolean placeholderApiEnabled;
   private boolean multiverseEnabled;
+  private FastStatsManager fastStatsManager;
 
   @Override
   public void onEnable() {
@@ -55,6 +56,16 @@ public class HudsChatFormattingPlugin extends JavaPlugin {
     getServer().getPluginManager().registerEvents(listener, this);
     listener.registerVanishMessageHooks();
     registerCommands();
+
+    this.fastStatsManager = new FastStatsManager(this);
+    this.fastStatsManager.initialize();
+  }
+
+  @Override
+  public void onDisable() {
+    if (this.fastStatsManager != null) {
+      this.fastStatsManager.shutdown();
+    }
   }
 
   private void registerCommands() {
