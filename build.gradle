@@ -99,7 +99,7 @@ dependencies {
     compileOnly('com.github.MilkBowl:VaultAPI:1.7') {
         transitive = false
     }
-    compileOnly 'me.clip:placeholderapi:2.11.6'
+    compileOnly 'me.clip:placeholderapi:2.12.2'
     compileOnly 'com.github.spotbugs:spotbugs-annotations:4.9.8'
     implementation 'io.papermc:paperlib:1.0.8'
     implementation 'dev.faststats.metrics:bukkit:0.18.1'
